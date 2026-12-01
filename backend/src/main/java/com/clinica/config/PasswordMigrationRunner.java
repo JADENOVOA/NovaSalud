@@ -12,12 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.regex.Pattern;
 
-/**
- * Migración automática al arrancar:
- *  - Cifra con BCrypt toda contraseña que siga en texto plano (p. ej. las de database.sql).
- *  - Normaliza roles sin prefijo (ADMIN -> ROLE_ADMIN).
- * Es idempotente: los hashes BCrypt existentes NO se vuelven a cifrar.
- */
 @Component
 @Order(1)
 public class PasswordMigrationRunner implements CommandLineRunner {
@@ -40,21 +34,18 @@ public class PasswordMigrationRunner implements CommandLineRunner {
         int roles = 0;
         for (Usuario u : usuarioRepository.findAll()) {
             boolean cambio = false;
-
             String pass = u.getPassword();
             if (pass != null && !pass.isBlank() && !BCRYPT.matcher(pass).matches()) {
                 u.setPassword(passwordEncoder.encode(pass));
                 passwords++;
                 cambio = true;
             }
-
             String rolNormalizado = Roles.normalizar(u.getRol());
             if (rolNormalizado != null && !rolNormalizado.equals(u.getRol())) {
                 u.setRol(rolNormalizado);
                 roles++;
                 cambio = true;
             }
-
             if (cambio) usuarioRepository.save(u);
         }
         if (passwords > 0 || roles > 0) {

@@ -1,5 +1,7 @@
 package com.clinica.config;
-
+import org.springframework.http.HttpStatus;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -28,7 +30,6 @@ public class SecurityConfig {
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
-
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
@@ -52,18 +53,14 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/css/**", "/js/**", "/imagenes/**").permitAll()
-                        .requestMatchers("/login", "/h2-console/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/login","/error", "/h2-console/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
-
-                        // Reglas API REST por rol (se admiten authorities con o sin ROLE_)
                         .requestMatchers("/api/usuarios/**").hasAnyAuthority("ADMIN", "ROLE_ADMIN")
                         .requestMatchers("/api/inventario/**", "/api/servicios/**", "/api/especialidades/**", "/api/medicos/**")
                         .hasAnyAuthority("ADMIN", "ROLE_ADMIN")
                         .requestMatchers("/api/citas/**", "/api/pacientes/**", "/api/horarios/**", "/api/seguimientos/**", "/api/reportes/**")
                         .hasAnyAuthority("ADMIN", "RECEPCIONISTA", "MEDICO", "ROLE_ADMIN", "ROLE_RECEPCIONISTA", "ROLE_MEDICO")
                         .requestMatchers("/api/**").authenticated()
-
-                        // Reglas Thymeleaf existentes (acepta con o sin prefijo ROLE_)
                         .requestMatchers(HttpMethod.GET, "/pacientes")
                         .hasAnyAuthority("ADMIN", "RECEPCIONISTA", "MEDICO", "ROLE_ADMIN", "ROLE_RECEPCIONISTA", "ROLE_MEDICO")
                         .requestMatchers("/pacientes/**")
@@ -74,6 +71,10 @@ public class SecurityConfig {
                         .requestMatchers("/dashboard", "/medicos/**", "/servicios/**").authenticated()
                         .requestMatchers("/reportes/**", "/seguimiento/**").authenticated()
                         .anyRequest().authenticated())
+                                        .exceptionHandling(ex -> ex
+                        .defaultAuthenticationEntryPointFor(
+                                new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                                new AntPathRequestMatcher("/api/**")))
                 .formLogin(form -> form
                         .loginPage("/login")
                         .defaultSuccessUrl("/dashboard", true)

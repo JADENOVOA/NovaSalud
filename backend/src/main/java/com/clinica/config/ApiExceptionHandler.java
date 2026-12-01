@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-// assignableTypes = solo captura errores de la API REST (no afecta las vistas Thymeleaf)
+
 @RestControllerAdvice(assignableTypes = com.clinica.controller.MedicoRestController.class)
 public class ApiExceptionHandler {
 

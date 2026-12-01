@@ -1,6 +1,4 @@
 package com.clinica.config;
-
-/** Utilidad para normalizar roles al formato de Spring Security (ROLE_XXX). */
 public final class Roles {
 
     private Roles() {}

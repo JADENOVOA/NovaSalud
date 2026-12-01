@@ -49,14 +49,13 @@
                         </td>
                         <td th:text="${c.diagnostico != null ? c.diagnostico : '-'}"></td>
                         <td style="text-align: center;">
-                            <!-- Botón para cancelar (Admin / Recepción) -->
                             <a th:if="${c.estado == 'PROGRAMADA'}"
                                sec:authorize="hasAnyAuthority('ROLE_ADMIN', 'ROLE_RECEPCIONISTA')"
                                th:href="@{/citas/cancelar/{id}(id=${c.id})}"
                                onclick="return confirm('¿Seguro que desea cancelar la cita?')"
                                style="color: red; text-decoration: none;">Cancelar</a>
 
-                            <!-- Formulario rápido para el Médico (RF-19) -->
+
                             <form th:if="${c.estado == 'PROGRAMADA'}"
                                   sec:authorize="hasAuthority('ROLE_MEDICO')"
                                   th:action="@{/citas/atender/{id}(id=${c.id})}" method="post" style="display: flex; gap: 5px;">

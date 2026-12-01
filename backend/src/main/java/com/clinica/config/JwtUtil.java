@@ -31,11 +31,9 @@ public class JwtUtil {
                 .signWith(getSigningKey())
                 .compact();
     }
-
     public String extraerUsername(String token) {
         return extraerClaims(token).getSubject();
     }
-
     public boolean validarToken(String token) {
         try {
             Claims claims = extraerClaims(token);
