@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import api from '../api/axiosConfig';
+import { citaService } from '../services/citaService';
+import { pacienteService } from '../services/pacienteService';
+import { medicoService } from '../services/medicoService';
+import { catalogoService } from '../services/catalogoService';
 import { useAuth } from '../context/AuthContext';
 import type { Cita, Paciente, Especialidad, Medico } from '../types/clinica';
 
@@ -27,15 +30,15 @@ export const Citas: React.FC = () => {
   const cargarTodo = async () => {
     try {
       const [resC, resP, resE, resM] = await Promise.all([
-        api.get('/citas'),
-        api.get('/pacientes'),
-        api.get('/especialidades'),
-        api.get('/medicos'),
+        citaService.listar(),
+        pacienteService.listar(),
+        catalogoService.listarEspecialidades(),
+        medicoService.listar(),
       ]);
-      setCitas(resC.data || []);
-      setPacientes(resP.data || []);
-      setEspecialidades(resE.data || []);
-      setMedicos(resM.data || []);
+      setCitas(resC || []);
+      setPacientes(resP || []);
+      setEspecialidades(resE || []);
+      setMedicos(resM || []);
     } catch (err) {
       console.error('Error cargando citas:', err);
     }
@@ -49,10 +52,10 @@ export const Citas: React.FC = () => {
     e.preventDefault();
     setError('');
     try {
-      await api.post('/citas', {
-        paciente: { id: Number(pacienteId) },
-        especialidad,
-        medico,
+      await citaService.crear({
+        pacienteId: Number(pacienteId),
+        especialidadId: Number(especialidad),
+        medicoId: Number(medico),
         fecha,
         hora,
       });
@@ -71,7 +74,7 @@ export const Citas: React.FC = () => {
   const handleCancelar = async (id?: number) => {
     if (!id || !window.confirm('¿Seguro que desea cancelar la cita?')) return;
     try {
-      await api.put(`/citas/${id}/cancelar`);
+      await citaService.cancelar(id);
       cargarTodo();
     } catch (err) {
       alert('Error al cancelar la cita.');
@@ -84,7 +87,7 @@ export const Citas: React.FC = () => {
     const diag = diagnosticos[id]?.trim();
     if (!diag) return;
     try {
-      await api.put(`/citas/${id}/atender`, { diagnostico: diag });
+      await citaService.atender(id, diag);
       setDiagnosticos((prev) => ({ ...prev, [id]: '' }));
       cargarTodo();
     } catch (err) {
@@ -126,10 +129,10 @@ export const Citas: React.FC = () => {
 
             <div className="mb-3">
               <label className="form-label fw-bold">Especialidad Médica:</label>
-              <select className="form-select" value={especialidad} onChange={(e) => setEspecialidad(e.target.value)} required>
+              <select className="form-select" value={especialidad} onChange={(e) => { setEspecialidad(e.target.value); setMedico(''); }} required>
                 <option value="">-- Seleccione Especialidad --</option>
                 {especialidades.map((e) => (
-                  <option key={e.id} value={e.nombre}>
+                  <option key={e.id} value={e.id}>
                     {e.nombre}
                   </option>
                 ))}
@@ -140,8 +143,8 @@ export const Citas: React.FC = () => {
               <label className="form-label fw-bold">Médico Asignado:</label>
               <select className="form-select" value={medico} onChange={(e) => setMedico(e.target.value)} required>
                 <option value="">-- Seleccione Médico --</option>
-                {medicos.map((m) => (
-                  <option key={m.id} value={m.nombre || m.nombreCompleto || ''}>
+                {medicos.filter((m) => !especialidad || String(m.especialidadId) === especialidad).map((m) => (
+                  <option key={m.id} value={m.id}>
                     {m.nombre || m.nombreCompleto || 'Médico'}
                   </option>
                 ))}
@@ -198,7 +201,7 @@ export const Citas: React.FC = () => {
                 <td style={{ padding: '10px' }}>
                   <span
                     style={{
-                      color: c.estado === 'CANCELADA' ? 'red' : c.estado === 'ATENDIDA' || c.estado === 'ATENDIDO' ? '#1976d2' : '#2e7d32',
+                      color: c.estado === 'CANCELADA' ? 'red' : c.estado === 'ATENDIDA' ? '#1976d2' : '#2e7d32',
                       fontWeight: 'bold',
                     }}
                   >

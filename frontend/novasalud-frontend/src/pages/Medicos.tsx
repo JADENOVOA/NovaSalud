@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import api from '../api/axiosConfig';
+import { medicoService } from '../services/medicoService';
 
 export const Medicos: React.FC = () => {
   const [medicos, setMedicos] = useState<any[]>([]);
@@ -7,7 +7,7 @@ export const Medicos: React.FC = () => {
   useEffect(() => {
     const cargarMedicos = async () => {
       try {
-        const { data } = await api.get('/medicos');
+        const data = await medicoService.listar();
         setMedicos(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error('Error al cargar médicos:', err);

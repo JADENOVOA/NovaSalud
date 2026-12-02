@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import api from '../api/axiosConfig';
+import { citaService } from '../services/citaService';
 import type { Cita } from '../types/clinica';
 
 export const Seguimiento: React.FC = () => {
@@ -9,10 +9,8 @@ export const Seguimiento: React.FC = () => {
   useEffect(() => {
     const cargarHistorial = async () => {
       try {
-        const { data } = await api.get('/citas');
-        const atendidas = (data || []).filter((c: Cita) =>
-          ['ATENDIDO', 'ATENDIDA', 'CULMINADA'].includes(c.estado)
-        );
+        const data = await citaService.listar();
+        const atendidas = (data || []).filter((c: Cita) => c.estado === 'ATENDIDA');
         setHistorial(atendidas);
       } catch (err) {
         console.error('Error al cargar seguimiento:', err);

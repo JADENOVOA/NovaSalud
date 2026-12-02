@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import api from '../api/axiosConfig';
+import { usuarioService } from '../services/usuarioService';
 import type { UsuarioSistema } from '../types/clinica';
 
 export const Usuarios: React.FC = () => {
@@ -11,8 +11,7 @@ export const Usuarios: React.FC = () => {
 
   const cargarUsuarios = async () => {
     try {
-      const { data } = await api.get('/usuarios');
-      setUsuarios(data || []);
+      setUsuarios(await usuarioService.listar());
     } catch (err) {
       console.error('Error al cargar usuarios:', err);
     }
@@ -25,7 +24,7 @@ export const Usuarios: React.FC = () => {
   const handleCrear = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await api.post('/usuarios', { username, password, nombreCompleto, rol });
+      await usuarioService.crear({ username, password, nombreCompleto, rol });
       setUsername('');
       setPassword('');
       setNombreCompleto('');

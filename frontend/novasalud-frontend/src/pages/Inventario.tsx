@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import api from '../api/axiosConfig';
+import { inventarioService } from '../services/inventarioService';
 import { useAuth } from '../context/AuthContext';
 import type { MedicamentoInsumo } from '../types/clinica';
 
@@ -20,8 +20,7 @@ export const Inventario: React.FC = () => {
 
   const cargarInventario = async () => {
     try {
-      const { data } = await api.get('/inventario');
-      setInsumos(data || []);
+      setInsumos(await inventarioService.listar());
     } catch (err) {
       console.error('Error al cargar inventario:', err);
     }
@@ -35,9 +34,9 @@ export const Inventario: React.FC = () => {
     e.preventDefault();
     try {
       if (form.id) {
-        await api.put(`/inventario/${form.id}/stock`, { stock: form.stockActual });
+        await inventarioService.actualizarStock(form.id, form.stockActual);
       } else {
-        await api.post('/inventario', { nombre: form.nombre, categoria: form.categoria, stock: form.stockActual, stockMinimo: form.stockMinimo });
+        await inventarioService.crear({ nombre: form.nombre, categoria: form.categoria, stock: form.stockActual, stockMinimo: form.stockMinimo });
       }
       setMostrarForm(false);
       setForm({ codigo: '', nombre: '', categoria: 'Medicamento', stockActual: 0, stockMinimo: 5, unidadMedida: 'Unidad' });

@@ -7,10 +7,12 @@ import com.clinica.exception.RecursoNoEncontradoException;
 import com.clinica.repository.EspecialidadRepository;
 import com.clinica.repository.MedicoRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional
 public class MedicoService {
 
     private final MedicoRepository medicoRepo;

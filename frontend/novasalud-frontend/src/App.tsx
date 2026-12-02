@@ -13,10 +13,16 @@ import { Reportes } from './pages/Reportes';
 import { Seguimiento } from './pages/Seguimiento';
 import { Usuarios } from './pages/Usuarios';
 
-const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuth();
-  return user ? <Layout>{children}</Layout> : <Navigate to="/login" replace />;
+const PrivateRoute: React.FC<{ children: React.ReactNode; rolesPermitidos?: string[] }> = ({ children, rolesPermitidos }) => {
+  const { user, hasRole } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  if (rolesPermitidos && !hasRole(...rolesPermitidos)) return <Navigate to="/dashboard?forbidden=true" replace />;
+  return <Layout>{children}</Layout>;
 };
+
+const ADMIN = ['ROLE_ADMIN'];
+const CLINICOS = ['ROLE_ADMIN', 'ROLE_RECEPCIONISTA', 'ROLE_MEDICO'];
+const ADMIN_MEDICO = ['ROLE_ADMIN', 'ROLE_MEDICO'];
 
 export function App() {
   return (
@@ -25,14 +31,14 @@ export function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
-          <Route path="/pacientes" element={<PrivateRoute><Pacientes /></PrivateRoute>} />
-          <Route path="/citas" element={<PrivateRoute><Citas /></PrivateRoute>} />
-          <Route path="/medicos" element={<PrivateRoute><Medicos /></PrivateRoute>} />
-          <Route path="/servicios" element={<PrivateRoute><Servicios /></PrivateRoute>} />
-          <Route path="/inventario" element={<PrivateRoute><Inventario /></PrivateRoute>} />
-          <Route path="/reportes" element={<PrivateRoute><Reportes /></PrivateRoute>} />
-          <Route path="/seguimiento" element={<PrivateRoute><Seguimiento /></PrivateRoute>} />
-          <Route path="/usuarios" element={<PrivateRoute><Usuarios /></PrivateRoute>} />
+          <Route path="/pacientes" element={<PrivateRoute rolesPermitidos={CLINICOS}><Pacientes /></PrivateRoute>} />
+          <Route path="/citas" element={<PrivateRoute rolesPermitidos={CLINICOS}><Citas /></PrivateRoute>} />
+          <Route path="/medicos" element={<PrivateRoute rolesPermitidos={CLINICOS}><Medicos /></PrivateRoute>} />
+          <Route path="/servicios" element={<PrivateRoute rolesPermitidos={CLINICOS}><Servicios /></PrivateRoute>} />
+          <Route path="/inventario" element={<PrivateRoute rolesPermitidos={ADMIN}><Inventario /></PrivateRoute>} />
+          <Route path="/reportes" element={<PrivateRoute rolesPermitidos={ADMIN}><Reportes /></PrivateRoute>} />
+          <Route path="/seguimiento" element={<PrivateRoute rolesPermitidos={ADMIN_MEDICO}><Seguimiento /></PrivateRoute>} />
+          <Route path="/usuarios" element={<PrivateRoute rolesPermitidos={ADMIN}><Usuarios /></PrivateRoute>} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </BrowserRouter>

@@ -58,8 +58,8 @@
                     <tbody>
                         <tr th:each="c : ${proximasCitas}">
                             <td th:text="${c.paciente.nombre + ' ' + c.paciente.apellido}"></td>
-                            <td th:text="${c.especialidad}"></td>
-                            <td th:text="${c.medico}"></td>
+                            <td th:text="${c.especialidad.nombre}"></td>
+                            <td th:text="${c.medico.nombre}"></td>
                             <td th:text="${c.hora}"></td>
                             <td>
                                 <span th:text="${c.estado}" 

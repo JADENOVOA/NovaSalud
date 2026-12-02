@@ -1,45 +1,32 @@
 package com.clinica.controller;
 
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.Authentication;
+import com.clinica.entity.EstadoCita;
+import com.clinica.service.CitaService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-import com.clinica.entity.Cita;
-import com.clinica.repository.CitaRepository;
-
 @Controller
 public class ReporteSeguimientoController {
-
-    @Autowired
-    private CitaRepository citaRepository;
+    private final CitaService citaService;
+    public ReporteSeguimientoController(CitaService citaService) { this.citaService = citaService; }
 
     @GetMapping("/reportes")
     public String verReportes(Model model) {
-        List<Cita> todas = citaRepository.findAll();
-
-        long programadas = todas.stream().filter(c -> "PROGRAMADA".equalsIgnoreCase(c.getEstado())).count();
-        long atendidas = todas.stream().filter(c -> "ATENDIDO".equalsIgnoreCase(c.getEstado())).count();
-        long canceladas = todas.stream().filter(c -> "CANCELADA".equalsIgnoreCase(c.getEstado())).count();
-
+        var todas = citaService.listarTodas();
         model.addAttribute("totalCitas", todas.size());
-        model.addAttribute("programadas", programadas);
-        model.addAttribute("atendidas", atendidas);
-        model.addAttribute("canceladas", canceladas);
-        model.addAttribute("citasAtendidas", todas);
+        model.addAttribute("programadas", todas.stream().filter(c -> c.getEstado() == EstadoCita.PROGRAMADA).count());
+        model.addAttribute("atendidas", todas.stream().filter(c -> c.getEstado() == EstadoCita.ATENDIDA).count());
+        model.addAttribute("canceladas", todas.stream().filter(c -> c.getEstado() == EstadoCita.CANCELADA).count());
+        model.addAttribute("citasAtendidas", todas.stream().filter(c -> c.getEstado() == EstadoCita.ATENDIDA).toList());
         model.addAttribute("seccionActiva", "reportes");
         return "reportes/index";
     }
 
     @GetMapping("/seguimiento")
-    public String verSeguimiento(Model model, Authentication auth) {
-        List<Cita> historial = citaRepository.findAll().stream()
-                .filter(c -> "ATENDIDO".equalsIgnoreCase(c.getEstado()) && c.getDiagnostico() != null)
-                .toList();
-
+    public String verSeguimiento(Model model) {
+        var historial = citaService.listarTodas().stream()
+                .filter(c -> c.getEstado() == EstadoCita.ATENDIDA && c.getDiagnostico() != null).toList();
         model.addAttribute("historial", historial);
         model.addAttribute("seccionActiva", "seguimiento");
         return "seguimiento/index";

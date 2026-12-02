@@ -1,50 +1,53 @@
 package com.clinica.controller;
 
-import com.clinica.entity.Paciente;
+import com.clinica.dto.PacienteRequest;
+import com.clinica.dto.PacienteResponse;
 import com.clinica.service.PacienteService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/pacientes")
-@CrossOrigin(origins = "*")
+@SecurityRequirement(name = "bearerAuth")
+@Tag(name = "Pacientes")
 public class PacienteRestController {
 
     private final PacienteService pacienteService;
 
-    public PacienteRestController(PacienteService pacienteService) {
-        this.pacienteService = pacienteService;
-    }
+    public PacienteRestController(PacienteService pacienteService) { this.pacienteService = pacienteService; }
 
-    // RF-04: Consultar pacientes (todos o filtrando por DNI, nombre o apellido)
     @GetMapping
-    public List<Paciente> listar(@RequestParam(required = false) String q) {
-        if (q != null && !q.isBlank()) {
-            return pacienteService.buscar(q);
-        }
-        return pacienteService.listarTodos();
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA', 'MEDICO')")
+    public List<PacienteResponse> listar(@RequestParam(required = false) String q) {
+        return (q != null && !q.isBlank() ? pacienteService.buscar(q) : pacienteService.listarTodos())
+                .stream().map(PacienteResponse::from).toList();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Paciente> obtenerPorId(@PathVariable Long id) {
-        return pacienteService.buscarPorId(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA', 'MEDICO')")
+    public ResponseEntity<PacienteResponse> obtenerPorId(@PathVariable Long id) {
+        return pacienteService.buscarPorId(id).map(PacienteResponse::from)
+                .map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
-    // RF-03: Registrar paciente
     @PostMapping
-    public ResponseEntity<Paciente> registrar(@Valid @RequestBody Paciente paciente) {
-        return ResponseEntity.ok(pacienteService.guardar(paciente));
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA')")
+    public ResponseEntity<PacienteResponse> registrar(@Valid @RequestBody PacienteRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(PacienteResponse.from(pacienteService.guardar(request)));
     }
 
-    // RF-05: Actualizar datos del paciente
     @PutMapping("/{id}")
-    public ResponseEntity<Paciente> actualizar(@PathVariable Long id, @Valid @RequestBody Paciente paciente) {
-        return pacienteService.actualizar(id, paciente)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA')")
+    public ResponseEntity<PacienteResponse> actualizar(@PathVariable Long id,
+                                                       @Valid @RequestBody PacienteRequest request) {
+        return pacienteService.actualizar(id, request).map(PacienteResponse::from)
+                .map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 }

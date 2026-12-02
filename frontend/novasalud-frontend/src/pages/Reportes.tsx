@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import api from '../api/axiosConfig';
+import { citaService } from '../services/citaService';
 import type { Cita } from '../types/clinica';
 
 export const Reportes: React.FC = () => {
@@ -8,8 +8,7 @@ export const Reportes: React.FC = () => {
   useEffect(() => {
     const cargarCitas = async () => {
       try {
-        const { data } = await api.get('/citas');
-        setCitas(data || []);
+        setCitas(await citaService.listar());
       } catch (err) {
         console.error('Error al cargar reportes:', err);
       }
@@ -19,14 +18,14 @@ export const Reportes: React.FC = () => {
 
   const totalCitas = citas.length;
   const programadas = citas.filter((c) =>
-    ['PROGRAMADA', 'PENDIENTE', 'CONFIRMADA'].includes(c.estado)
+    c.estado === 'PROGRAMADA'
   ).length;
   const atendidas = citas.filter((c) =>
-    ['ATENDIDO', 'ATENDIDA', 'CULMINADA'].includes(c.estado)
+    c.estado === 'ATENDIDA'
   ).length;
   const canceladas = citas.filter((c) => c.estado === 'CANCELADA').length;
   const citasAtendidas = citas.filter((c) =>
-    ['ATENDIDO', 'ATENDIDA', 'CULMINADA'].includes(c.estado)
+    c.estado === 'ATENDIDA'
   );
 
   return (

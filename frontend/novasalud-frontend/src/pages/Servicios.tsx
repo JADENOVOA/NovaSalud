@@ -1,19 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import api from '../api/axiosConfig';
+import { catalogoService } from '../services/catalogoService';
 import { useAuth } from '../context/AuthContext';
 import type { Especialidad } from '../types/clinica';
 
 export const Servicios: React.FC = () => {
   const { hasRole } = useAuth();
-  const puedeAgregar = hasRole('ROLE_ADMIN', 'ROLE_RECEPCIONISTA');
+  const puedeAgregar = hasRole('ROLE_ADMIN');
 
   const [servicios, setServicios] = useState<Especialidad[]>([]);
   const [nombre, setNombre] = useState('');
 
   const cargarServicios = async () => {
     try {
-      const { data } = await api.get('/servicios');
-      setServicios(data || []);
+      setServicios(await catalogoService.listarEspecialidades());
     } catch (err) {
       console.error('Error al cargar servicios:', err);
     }
@@ -27,7 +26,7 @@ export const Servicios: React.FC = () => {
     e.preventDefault();
     if (!nombre.trim()) return;
     try {
-      await api.post('/servicios', { nombre: nombre.trim() });
+      await catalogoService.crearEspecialidad(nombre.trim());
       setNombre('');
       cargarServicios();
     } catch (err) {

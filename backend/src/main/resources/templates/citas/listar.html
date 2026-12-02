@@ -38,25 +38,26 @@
                 <tbody>
                     <tr th:each="c : ${citas}">
                         <td th:text="${c.paciente.nombre + ' ' + c.paciente.apellido}"></td>
-                        <td th:text="${c.especialidad}"></td>
-                        <td th:text="${c.medico}"></td>
+                        <td th:text="${c.especialidad.nombre}"></td>
+                        <td th:text="${c.medico.nombre}"></td>
                         <td th:text="${c.fecha}"></td>
                         <td th:text="${c.hora}"></td>
                         <td>
                             <span th:text="${c.estado}"
-                                  th:style="${c.estado == 'CANCELADA' ? 'color: red; font-weight: bold;' : (c.estado == 'ATENDIDO' ? 'color: blue; font-weight: bold;' : 'color: green; font-weight: bold;')}">
+                                  th:style="${c.estado.name() == 'CANCELADA' ? 'color: red; font-weight: bold;' : (c.estado.name() == 'ATENDIDA' ? 'color: blue; font-weight: bold;' : 'color: green; font-weight: bold;')}">
                             </span>
                         </td>
                         <td th:text="${c.diagnostico != null ? c.diagnostico : '-'}"></td>
                         <td style="text-align: center;">
-                            <a th:if="${c.estado == 'PROGRAMADA'}"
+                            <form th:if="${c.estado.name() == 'PROGRAMADA'}"
                                sec:authorize="hasAnyAuthority('ROLE_ADMIN', 'ROLE_RECEPCIONISTA')"
-                               th:href="@{/citas/cancelar/{id}(id=${c.id})}"
-                               onclick="return confirm('¿Seguro que desea cancelar la cita?')"
-                               style="color: red; text-decoration: none;">Cancelar</a>
+                               th:action="@{/citas/cancelar/{id}(id=${c.id})}" method="post"
+                               onsubmit="return confirm('¿Seguro que desea cancelar la cita?')">
+                                <button type="submit" style="color: red; text-decoration: none; border: 0; background: none;">Cancelar</button>
+                            </form>
 
 
-                            <form th:if="${c.estado == 'PROGRAMADA'}"
+                            <form th:if="${c.estado.name() == 'PROGRAMADA'}"
                                   sec:authorize="hasAuthority('ROLE_MEDICO')"
                                   th:action="@{/citas/atender/{id}(id=${c.id})}" method="post" style="display: flex; gap: 5px;">
                                 <input type="text" name="diagnostico" placeholder="Diagnóstico..." required style="padding: 4px; font-size: 12px;">

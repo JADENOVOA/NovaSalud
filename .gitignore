@@ -3,3 +3,7 @@
 **/dist/
 .env
 **/.env
+target/
+node_modules/
+.env
+error.txt

@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import jakarta.annotation.PostConstruct;
 
 @Component
 public class JwtUtil {
@@ -17,6 +18,14 @@ public class JwtUtil {
 
     @Value("${app.jwt.expiration-ms:14400000}")
     private long expirationMs; // 4 horas por defecto
+
+    @PostConstruct
+    void validarConfiguracion() {
+        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("JWT_SECRET debe contener al menos 32 bytes");
+        }
+        if (expirationMs <= 0) throw new IllegalStateException("JWT_EXPIRATION_MS debe ser positivo");
+    }
 
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));

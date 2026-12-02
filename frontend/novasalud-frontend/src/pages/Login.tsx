@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import api from '../api/axiosConfig';
+import { authService } from '../services/authService';
 import { useAuth } from '../context/AuthContext';
 
 export const Login: React.FC = () => {
@@ -15,7 +15,7 @@ export const Login: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); setError(''); setLoading(true);
     try {
-      const { data } = await api.post('/auth/login', { username: username.trim(), password });
+      const data = await authService.login(username.trim(), password);
       if (!data?.token) throw new Error('El servidor no devolvió un token de acceso.');
       login({ token: data.token, username: data.username || username.trim(), rol: data.rol || '' });
       navigate('/dashboard', { replace: true });

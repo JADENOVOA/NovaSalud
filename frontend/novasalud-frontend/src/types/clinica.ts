@@ -24,6 +24,7 @@ export interface Medico {
   nombreCompleto?: string;
   username?: string;
   especialidad?: string | Especialidad;
+  especialidadId?: number;
   tarifa?: number;
   cupos?: number;
 }
@@ -35,7 +36,7 @@ export interface Cita {
   medico: string;
   fecha: string;
   hora: string;
-  estado: 'PROGRAMADA' | 'ATENDIDO' | 'CANCELADA' | string;
+  estado: 'PROGRAMADA' | 'ATENDIDA' | 'CANCELADA' | string;
   diagnostico?: string;
 }
 

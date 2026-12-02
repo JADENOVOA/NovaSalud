@@ -4,15 +4,15 @@ import { useAuth } from '../context/AuthContext';
 
 interface LayoutProps { children: React.ReactNode; }
 
-const menu = [
+const menu: { to: string; label: string; icon: string; roles?: string[] }[] = [
   { to: '/dashboard', label: 'Inicio', icon: '⌂' },
-  { to: '/pacientes', label: 'Pacientes', icon: '♙' },
-  { to: '/citas', label: 'Citas', icon: '▦' },
-  { to: '/medicos', label: 'Médicos', icon: '✚' },
-  { to: '/servicios', label: 'Especialidades', icon: '✧' },
-  { to: '/inventario', label: 'Inventario', icon: '▤' },
-  { to: '/reportes', label: 'Reportes', icon: '▥' },
-  { to: '/seguimiento', label: 'Seguimiento', icon: '◷' },
+  { to: '/pacientes', label: 'Pacientes', icon: '♙', roles: ['ROLE_ADMIN', 'ROLE_RECEPCIONISTA', 'ROLE_MEDICO'] },
+  { to: '/citas', label: 'Citas', icon: '▦', roles: ['ROLE_ADMIN', 'ROLE_RECEPCIONISTA', 'ROLE_MEDICO'] },
+  { to: '/medicos', label: 'Médicos', icon: '✚', roles: ['ROLE_ADMIN', 'ROLE_RECEPCIONISTA', 'ROLE_MEDICO'] },
+  { to: '/servicios', label: 'Especialidades', icon: '✧', roles: ['ROLE_ADMIN', 'ROLE_RECEPCIONISTA', 'ROLE_MEDICO'] },
+  { to: '/inventario', label: 'Inventario', icon: '▤', roles: ['ROLE_ADMIN'] },
+  { to: '/reportes', label: 'Reportes', icon: '▥', roles: ['ROLE_ADMIN'] },
+  { to: '/seguimiento', label: 'Seguimiento', icon: '◷', roles: ['ROLE_ADMIN', 'ROLE_MEDICO'] },
 ];
 
 export const Layout: React.FC<LayoutProps> = ({ children }) => {
@@ -52,7 +52,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
         </div>
         <div className="sidebar-caption">MENÚ PRINCIPAL</div>
         <nav className="sidebar-nav" aria-label="Menú principal">
-          {menu.map(item => (
+          {menu.filter(item => !item.roles || hasRole(...item.roles)).map(item => (
             <NavLink key={item.to} to={item.to} end={item.to === '/dashboard'} className={({ isActive }) => `nav-item ${isActive ? 'nav-item--active' : ''}`} onClick={() => setMenuAbierto(false)}>
               <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
             </NavLink>

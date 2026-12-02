@@ -1,63 +1,66 @@
 package com.clinica.controller;
 
-import com.clinica.entity.AtencionSeguimiento;
-import com.clinica.entity.HorarioAtencion;
+import com.clinica.dto.HorarioRequest;
+import com.clinica.dto.HorarioResponse;
+import com.clinica.dto.SeguimientoRequest;
+import com.clinica.dto.SeguimientoResponse;
 import com.clinica.service.SeguimientoHorarioService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = "*")
+@SecurityRequirement(name = "bearerAuth")
+@Tag(name = "Horarios y seguimiento")
 public class SeguimientoHorarioRestController {
-
     private final SeguimientoHorarioService service;
+    public SeguimientoHorarioRestController(SeguimientoHorarioService service) { this.service = service; }
 
-    public SeguimientoHorarioRestController(SeguimientoHorarioService service) {
-        this.service = service;
-    }
-
-    // RF-18: Horarios de atención
     @GetMapping("/horarios")
-    public List<HorarioAtencion> listarHorarios(@RequestParam(required = false) Long medicoId) {
-        if (medicoId != null) {
-            return service.listarHorariosPorMedico(medicoId);
-        }
-        return service.listarTodosHorarios();
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA', 'MEDICO')")
+    public List<HorarioResponse> listarHorarios(@RequestParam(required = false) Long medicoId) {
+        var horarios = medicoId == null ? service.listarTodosHorarios() : service.listarHorariosPorMedico(medicoId);
+        return horarios.stream().map(HorarioResponse::from).toList();
     }
 
     @PostMapping("/horarios")
-    public ResponseEntity<HorarioAtencion> guardarHorario(@Valid @RequestBody HorarioAtencion horario) {
-        return ResponseEntity.ok(service.guardarHorario(horario));
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<HorarioResponse> guardarHorario(@Valid @RequestBody HorarioRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(HorarioResponse.from(service.guardarHorario(request)));
     }
 
     @DeleteMapping("/horarios/{id}")
-    public ResponseEntity<?> eliminarHorario(@PathVariable Long id) {
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> eliminarHorario(@PathVariable Long id) {
         service.eliminarHorario(id);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
 
-    // RF-19: Registrar seguimiento del paciente
     @PostMapping("/seguimientos")
-    public ResponseEntity<AtencionSeguimiento> registrarSeguimiento(@Valid @RequestBody AtencionSeguimiento atencion) {
-        return ResponseEntity.ok(service.registrarSeguimiento(atencion));
+    @PreAuthorize("hasAnyRole('ADMIN', 'MEDICO')")
+    public ResponseEntity<SeguimientoResponse> registrarSeguimiento(@Valid @RequestBody SeguimientoRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(SeguimientoResponse.from(service.registrarSeguimiento(request)));
     }
 
-    // RF-20: Consultar historial de atenciones por paciente
     @GetMapping("/seguimientos/paciente/{pacienteId}")
-    public List<AtencionSeguimiento> historialPaciente(@PathVariable Long pacienteId) {
-        return service.historialPorPaciente(pacienteId);
+    @PreAuthorize("hasAnyRole('ADMIN', 'MEDICO')")
+    public List<SeguimientoResponse> historialPaciente(@PathVariable Long pacienteId) {
+        return service.historialPorPaciente(pacienteId).stream().map(SeguimientoResponse::from).toList();
     }
 
-    // RF-15: Generar reporte de atenciones por rango de fechas
     @GetMapping("/reportes/atenciones")
-    public List<AtencionSeguimiento> reporteAtenciones(
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<SeguimientoResponse> reporteAtenciones(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {
-        return service.reporteAtenciones(inicio, fin);
+        return service.reporteAtenciones(inicio, fin).stream().map(SeguimientoResponse::from).toList();
     }
 }

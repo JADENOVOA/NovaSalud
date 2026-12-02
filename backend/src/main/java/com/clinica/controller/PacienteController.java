@@ -1,9 +1,9 @@
 package com.clinica.controller;
 
 import com.clinica.entity.Paciente;
+import com.clinica.dto.PacienteRequest;
 import com.clinica.service.PacienteService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -13,8 +13,8 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/pacientes")
 public class PacienteController {
 
-    @Autowired
-    private PacienteService pacienteService;
+    private final PacienteService pacienteService;
+    public PacienteController(PacienteService pacienteService) { this.pacienteService = pacienteService; }
 
     @GetMapping
     public String listar(Model model) {
@@ -38,7 +38,8 @@ public class PacienteController {
             model.addAttribute("seccionActiva", "pacientes");
             return "pacientes/formulario";
         }
-        pacienteService.guardar(paciente);
+        pacienteService.guardar(new PacienteRequest(paciente.getNombre(), paciente.getApellido(),
+                paciente.getDni(), paciente.getTelefono()));
         return "redirect:/pacientes";
     }
 

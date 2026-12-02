@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import api from '../api/axiosConfig';
+import { pacienteService } from '../services/pacienteService';
 import { useAuth } from '../context/AuthContext';
 import type { Paciente } from '../types/clinica';
 
@@ -15,8 +15,7 @@ export const Pacientes: React.FC = () => {
 
   const cargarPacientes = async () => {
     try {
-      const { data } = await api.get('/pacientes');
-      setPacientes(data || []);
+      setPacientes(await pacienteService.listar());
     } catch (err) {
       console.error('Error al listar pacientes:', err);
     }
@@ -47,9 +46,9 @@ export const Pacientes: React.FC = () => {
     }
     try {
       if (form.id) {
-        await api.put(`/pacientes/${form.id}`, form);
+        await pacienteService.actualizar(form.id, { dni: form.dni, nombre: form.nombre, apellido: form.apellido, telefono: form.telefono });
       } else {
-        await api.post('/pacientes', form);
+        await pacienteService.crear({ dni: form.dni, nombre: form.nombre, apellido: form.apellido, telefono: form.telefono });
       }
       setMostrarForm(false);
       cargarPacientes();

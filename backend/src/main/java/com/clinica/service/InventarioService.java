@@ -1,12 +1,15 @@
 package com.clinica.service;
 
 import com.clinica.entity.MedicamentoInsumo;
+import com.clinica.dto.MedicamentoRequest;
 import com.clinica.repository.MedicamentoInsumoRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
 @Service
+@Transactional
 public class InventarioService {
 
     private final MedicamentoInsumoRepository inventarioRepo;
@@ -27,7 +30,14 @@ public class InventarioService {
         return inventarioRepo.findProductosBajoStock();
     }
 
-    public MedicamentoInsumo guardar(MedicamentoInsumo item) {
+    public MedicamentoInsumo guardar(MedicamentoRequest request) {
+        MedicamentoInsumo item = new MedicamentoInsumo();
+        item.setNombre(request.nombre().trim());
+        item.setCategoria(request.categoria().trim());
+        item.setDescripcion(request.descripcion());
+        item.setStock(request.stock());
+        item.setStockMinimo(request.stockMinimo());
+        item.setFechaVencimiento(request.fechaVencimiento());
         return inventarioRepo.save(item);
     }
 

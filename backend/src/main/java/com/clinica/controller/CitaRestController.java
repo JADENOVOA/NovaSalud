@@ -1,9 +1,19 @@
 package com.clinica.controller;
 
-import com.clinica.entity.Cita;
+import com.clinica.dto.CitaRequest;
+import com.clinica.dto.CitaResponse;
 import com.clinica.service.CitaService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.FutureOrPresent;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -12,62 +22,57 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/citas")
-@CrossOrigin(origins = "*")
+@Validated
+@SecurityRequirement(name = "bearerAuth")
+@Tag(name = "Citas")
 public class CitaRestController {
 
     private final CitaService citaService;
 
-    public CitaRestController(CitaService citaService) {
-        this.citaService = citaService;
-    }
+    public CitaRestController(CitaService citaService) { this.citaService = citaService; }
 
-    // RF-09 y RF-14: Consultar citas (todas o filtradas por estado: PROGRAMADA, ATENDIDA, CANCELADA)
     @GetMapping
-    public List<Cita> listar(@RequestParam(required = false) String estado,
-                             @RequestParam(required = false) Long pacienteId) {
-        if (estado != null && !estado.isBlank()) {
-            return citaService.listarPorEstado(estado);
-        }
-        if (pacienteId != null) {
-            return citaService.listarPorPaciente(pacienteId);
-        }
-        return citaService.listarTodas();
+    @Operation(summary = "Lista citas con filtros opcionales")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA', 'MEDICO')")
+    public List<CitaResponse> listar(@RequestParam(required = false) String estado,
+                                     @RequestParam(required = false) Long pacienteId) {
+        var citas = estado != null && !estado.isBlank() ? citaService.listarPorEstado(estado)
+                : pacienteId != null ? citaService.listarPorPaciente(pacienteId) : citaService.listarTodas();
+        return citas.stream().map(CitaResponse::from).toList();
     }
 
-    // RF-08: Registrar cita
     @PostMapping
-    public ResponseEntity<Cita> registrar(@Valid @RequestBody Cita cita) {
-        return ResponseEntity.ok(citaService.guardar(cita));
+    @Operation(summary = "Registra una cita y valida cruces de horario")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA')")
+    public ResponseEntity<CitaResponse> registrar(@Valid @RequestBody CitaRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(CitaResponse.from(citaService.guardar(request)));
     }
 
-    // RF-10: Modificar fecha y hora de cita
     @PutMapping("/{id}/reprogramar")
-    public ResponseEntity<?> reprogramar(@PathVariable Long id, @RequestBody Map<String, String> body) {
-        LocalDate fecha = LocalDate.parse(body.get("fecha"));
-        LocalTime hora = LocalTime.parse(body.get("hora"));
-        return citaService.reprogramar(id, fecha, hora)
-                .<ResponseEntity<?>>map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    @Operation(summary = "Reprograma una cita pendiente")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA')")
+    public ResponseEntity<CitaResponse> reprogramar(@PathVariable Long id, @Valid @RequestBody ReprogramarRequest body) {
+        return citaService.reprogramar(id, body.fecha(), body.hora()).map(CitaResponse::from)
+                .map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
-
-    // Registrar el diagnóstico y cerrar la cita como atendida.
     @PutMapping("/{id}/atender")
-    public ResponseEntity<?> atender(@PathVariable Long id, @RequestBody Map<String, String> body) {
-        String diagnostico = body.get("diagnostico");
-        if (diagnostico == null || diagnostico.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "El diagnóstico es obligatorio"));
-        }
-        return citaService.marcarAtendida(id, diagnostico.trim())
+    @Operation(summary = "Registra el diagnóstico y atiende una cita")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MEDICO')")
+    public ResponseEntity<Map<String, String>> atender(@PathVariable Long id, @Valid @RequestBody AtenderRequest body) {
+        return citaService.marcarAtendida(id, body.diagnostico())
                 ? ResponseEntity.ok(Map.of("mensaje", "Atención registrada correctamente"))
                 : ResponseEntity.notFound().build();
     }
 
-    // RF-11: Cancelar cita
     @PutMapping("/{id}/cancelar")
-    public ResponseEntity<?> cancelar(@PathVariable Long id) {
-        return citaService.cancelar(id)
-                ? ResponseEntity.ok(Map.of("mensaje", "Cita cancelada correctamente"))
+    @Operation(summary = "Cancela una cita pendiente")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA')")
+    public ResponseEntity<Map<String, String>> cancelar(@PathVariable Long id) {
+        return citaService.cancelar(id) ? ResponseEntity.ok(Map.of("mensaje", "Cita cancelada correctamente"))
                 : ResponseEntity.notFound().build();
     }
+
+    public record ReprogramarRequest(@NotNull @FutureOrPresent LocalDate fecha, @NotNull LocalTime hora) { }
+    public record AtenderRequest(@NotBlank String diagnostico) { }
 }

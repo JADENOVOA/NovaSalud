@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import api from '../api/axiosConfig';
+import { pacienteService } from '../services/pacienteService';
+import { citaService } from '../services/citaService';
+import { medicoService } from '../services/medicoService';
 import type { Cita, Paciente, Medico } from '../types/clinica';
 
 export const Dashboard: React.FC = () => {
@@ -10,14 +12,12 @@ export const Dashboard: React.FC = () => {
   useEffect(() => {
     const cargarDatos = async () => {
       try {
-        const [resPac, resCit, resMed] = await Promise.all([
-          api.get('/pacientes'),
-          api.get('/citas'),
-          api.get('/medicos'),
+        const [pacientes, citas, medicos] = await Promise.all([
+          pacienteService.listar(), citaService.listar(), medicoService.listar(),
         ]);
-        setPacientes(resPac.data || []);
-        setCitas(resCit.data || []);
-        setMedicos(resMed.data || []);
+        setPacientes(pacientes || []);
+        setCitas(citas || []);
+        setMedicos(medicos || []);
       } catch (err) {
         console.error('Error cargando resumen del dashboard:', err);
       }
@@ -28,7 +28,7 @@ export const Dashboard: React.FC = () => {
   const hoy = new Date().toLocaleDateString('en-CA'); // Devuelve YYYY-MM-DD en hora local
   const citasHoy = citas.filter((c) => c.fecha === hoy).length;
   const pendientes = citas.filter((c) =>
-    ['PROGRAMADA', 'PENDIENTE', 'CONFIRMADA'].includes(c.estado)
+    c.estado === 'PROGRAMADA'
   ).length;
   const proximasCitas = [...citas].sort((a, b) => `${a.fecha || ''} ${a.hora || ''}`.localeCompare(`${b.fecha || ''} ${b.hora || ''}`)).slice(0, 6);
 
@@ -86,7 +86,7 @@ export const Dashboard: React.FC = () => {
                 <td style={{ padding: '10px' }}>{c.medico}</td>
                 <td style={{ padding: '10px' }}>{`${c.fecha} ${c.hora}`}</td>
                 <td style={{ padding: '10px' }}>
-                  <span style={{ color: c.estado === 'CANCELADA' ? 'red' : c.estado === 'ATENDIDA' || c.estado === 'ATENDIDO' ? '#1976d2' : '#2e7d32', fontWeight: 'bold' }}>
+                  <span style={{ color: c.estado === 'CANCELADA' ? 'red' : c.estado === 'ATENDIDA' ? '#1976d2' : '#2e7d32', fontWeight: 'bold' }}>
                     {c.estado}
                   </span>
                 </td>
